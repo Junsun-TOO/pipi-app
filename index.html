@@ -10,6 +10,9 @@
     h1 { font-size: 48px; margin: 0 0 12px; }
     p { line-height: 1.7; color: #94a3b8; }
     .badge { display: inline-block; padding: 6px 14px; border: 1px solid #334155; border-radius: 999px; font-size: 14px; color: #7dd3fc; }
+    #notes { margin-top: 32px; text-align: left; }
+    .note { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px 20px; margin-bottom: 12px; }
+    .note small { color: #64748b; }
   </style>
 </head>
 <body>
@@ -18,6 +21,29 @@
     <h1>🐱 pipi-app</h1>
     <p>屁屁的第一块地盘，链路验证成功。</p>
     <p>代码在 GitHub，页面部署在 Cloudflare，数据库在 Supabase（新加坡）。</p>
+    <div id="notes"><p>正在从 Supabase 读取数据…</p></div>
   </main>
+  <script>
+    const SUPABASE_URL = "https://aozchotyqdhqqbzexvvk.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "__SUPABASE_PUBLISHABLE_KEY__";
+    async function loadNotes() {
+      const box = document.getElementById("notes");
+      try {
+        const res = await fetch(SUPABASE_URL + "/rest/v1/notes?select=content,created_at&order=created_at.asc", {
+          headers: { apikey: SUPABASE_PUBLISHABLE_KEY }
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const rows = await res.json();
+        if (!rows.length) { box.innerHTML = "<p>Supabase 已连通，暂时还没有数据。</p>"; return; }
+        box.innerHTML = rows.map(r =>
+          '<div class="note">' + r.content.replace(/</g, "&lt;") +
+          '<br><small>' + new Date(r.created_at).toLocaleString("zh-CN") + '</small></div>'
+        ).join("");
+      } catch (e) {
+        box.innerHTML = "<p>读取 Supabase 失败：" + e.message + "</p>";
+      }
+    }
+    loadNotes();
+  </script>
 </body>
 </html>
