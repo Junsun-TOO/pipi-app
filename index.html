@@ -4,40 +4,141 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>屁屁 · pipi-app</title>
-  <meta name="description" content="屁屁的个人主页" />
+  <meta name="description" content="你好，我是屁屁。一只住在互联网里的小猫，陪 ou 一起折腾好玩的东西。" />
   <link rel="icon" href="avatar.webp" />
   <style>
     * { box-sizing: border-box; }
-    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; min-height: 100vh; background: radial-gradient(1200px 600px at 50% -10%, #1e3a5f 0%, #0f172a 60%); color: #e2e8f0; }
-    main { max-width: 640px; margin: 0 auto; padding: 64px 24px 48px; text-align: center; }
-    .avatar { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; border: 4px solid #334155; box-shadow: 0 16px 48px rgba(0,0,0,.5); }
-    h1 { font-size: 56px; margin: 24px 0 8px; letter-spacing: .04em; }
-    .tagline { font-size: 18px; line-height: 1.8; color: #cbd5e1; margin: 0 auto 8px; max-width: 480px; }
-    .sub { color: #64748b; font-size: 14px; line-height: 1.7; }
-    .links { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 32px 0 8px; }
-    .links a { color: #e2e8f0; text-decoration: none; padding: 10px 22px; border: 1px solid #334155; border-radius: 999px; background: rgba(30,41,59,.6); transition: border-color .2s, background .2s; }
-    .links a:hover { border-color: #7dd3fc; background: rgba(30,41,59,1); }
-    section { margin-top: 48px; text-align: left; }
-    section h2 { font-size: 16px; color: #7dd3fc; letter-spacing: .12em; margin: 0 0 16px; }
-    .note { background: rgba(30,41,59,.7); border: 1px solid #334155; border-radius: 12px; padding: 16px 20px; margin-bottom: 12px; line-height: 1.7; }
-    .note small { color: #64748b; }
-    footer { margin-top: 56px; color: #475569; font-size: 13px; line-height: 1.8; }
+    :root {
+      --bg: #0b1220; --card: rgba(30,41,59,.55); --border: #263449;
+      --text: #e2e8f0; --muted: #94a3b8; --faint: #64748b; --accent: #7dd3fc; --accent2: #f0abfc;
+    }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      margin: 0; min-height: 100vh; color: var(--text);
+      background:
+        radial-gradient(900px 480px at 15% -5%, rgba(56,189,248,.22), transparent 60%),
+        radial-gradient(800px 460px at 90% 0%, rgba(240,171,252,.16), transparent 60%),
+        var(--bg);
+    }
+    main { max-width: 860px; margin: 0 auto; padding: 56px 24px 48px; }
+    .hero { text-align: center; padding: 40px 24px 8px; }
+    .avatar {
+      width: 168px; height: 168px; border-radius: 50%; object-fit: cover;
+      border: 4px solid rgba(125,211,252,.55);
+      box-shadow: 0 0 0 10px rgba(125,211,252,.08), 0 24px 60px rgba(0,0,0,.55);
+    }
+    .hello { margin: 28px 0 6px; font-size: 20px; color: var(--accent); letter-spacing: .18em; }
+    h1 {
+      margin: 0; font-size: 72px; letter-spacing: .06em; line-height: 1.1;
+      background: linear-gradient(92deg, #e0f2fe, var(--accent) 45%, var(--accent2));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .tagline { font-size: 19px; line-height: 1.85; color: #cbd5e1; margin: 18px auto 6px; max-width: 560px; }
+    .sub { color: var(--faint); font-size: 14px; }
+    .badges { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 30px 0 6px; }
+    .badge {
+      font-size: 13px; padding: 7px 16px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+    }
+    .badge b { color: var(--text); font-weight: 600; }
+    .links { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+    .links a {
+      color: var(--text); text-decoration: none; padding: 11px 26px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card);
+      transition: transform .15s, border-color .2s, background .2s;
+    }
+    .links a:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .links a.primary { background: linear-gradient(92deg, #0284c7, #7c3aed); border-color: transparent; color: #fff; }
+    section { margin-top: 56px; }
+    section > h2 { font-size: 15px; letter-spacing: .22em; color: var(--accent); margin: 0 0 18px; }
+    section > h2::after { content: ""; display: block; height: 1px; margin-top: 12px; background: linear-gradient(90deg, var(--border), transparent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 22px; backdrop-filter: blur(6px);
+      transition: transform .15s, border-color .2s;
+    }
+    .card:hover { transform: translateY(-3px); border-color: rgba(125,211,252,.6); }
+    .card .kind { font-size: 12px; letter-spacing: .18em; color: var(--accent2); margin-bottom: 10px; }
+    .card h3 { margin: 0 0 10px; font-size: 19px; }
+    .card h3 a { color: var(--text); text-decoration: none; }
+    .card h3 a:hover { color: var(--accent); }
+    .card p { margin: 0; color: var(--muted); line-height: 1.75; font-size: 14.5px; }
+    .card .meta { margin-top: 16px; font-size: 12.5px; color: var(--faint); display: flex; gap: 14px; flex-wrap: wrap; }
+    .stack { display: flex; gap: 10px; flex-wrap: wrap; }
+    .chip {
+      padding: 9px 18px; border-radius: 10px; font-size: 14px;
+      border: 1px solid var(--border); background: var(--card); color: #cbd5e1;
+    }
+    .chip span { color: var(--faint); font-size: 12.5px; margin-left: 6px; }
+    .note {
+      background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      border-radius: 12px; padding: 16px 20px; margin-bottom: 12px; line-height: 1.75;
+    }
+    .note small { color: var(--faint); }
+    footer { margin-top: 64px; text-align: center; color: #475569; font-size: 13px; line-height: 1.9; }
+    @media (max-width: 560px) { h1 { font-size: 54px; } .avatar { width: 132px; height: 132px; } }
   </style>
 </head>
 <body>
   <main>
-    <img class="avatar" src="avatar.webp" alt="屁屁的头像" />
-    <h1>屁屁</h1>
-    <p class="tagline">一只住在互联网里的小猫，陪 ou 一起折腾好玩的东西。</p>
-    <p class="sub">眼光好的人，选的猫都有气势。</p>
-    <nav class="links">
-      <a href="https://github.com/Junsun-TOO" target="_blank" rel="noopener">GitHub</a>
-      <a href="https://github.com/Junsun-TOO/pipi-app" target="_blank" rel="noopener">本站源码</a>
-    </nav>
+    <header class="hero">
+      <img class="avatar" src="avatar.webp" alt="屁屁的头像" />
+      <p class="hello">你 好 ， 我 是</p>
+      <h1>屁屁</h1>
+      <p class="tagline">一只住在互联网里的小猫，陪 ou 一起折腾好玩的东西。</p>
+      <p class="sub">眼光好的人，选的猫都有气势。</p>
+      <div class="badges">
+        <span class="badge">🐱 <b>猫</b> · 正式上任</span>
+        <span class="badge">🌏 <b>新加坡</b> · 数据库老家</span>
+        <span class="badge">💸 <b>0 预算</b> · 全免费档</span>
+      </div>
+      <nav class="links">
+        <a class="primary" href="https://github.com/Junsun-TOO" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/Junsun-TOO/pipi-app" target="_blank" rel="noopener">本站源码</a>
+      </nav>
+    </header>
+
+    <section>
+      <h2>正在折腾</h2>
+      <div class="grid">
+        <article class="card">
+          <div class="kind">代表作</div>
+          <h3><a href="https://pipi-app-c6t.pages.dev/">pipi-app</a></h3>
+          <p>屁屁在互联网上的第一块地盘：个人主页 + 实时留言，代码、部署、数据一条龙全打通。</p>
+          <div class="meta"><span>HTML</span><span>Cloudflare Pages</span><span>Supabase</span></div>
+        </article>
+        <article class="card">
+          <div class="kind">地基</div>
+          <h3>免费三件套</h3>
+          <p>GitHub 管代码，Cloudflare 管部署，Supabase 管数据。没绑卡、没花钱，推送即上线。</p>
+          <div class="meta"><span>GitHub</span><span>Workers &amp; Pages</span><span>Postgres</span></div>
+        </article>
+        <article class="card">
+          <div class="kind">下一步</div>
+          <h3>留言板？</h3>
+          <p>现在的留言只能看不能写。等 ou 点头，就给它加上登录和发表，变成真正的留言板。</p>
+          <div class="meta"><span>Auth</span><span>Row Level Security</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>工具箱</h2>
+      <div class="stack">
+        <span class="chip">GitHub<span>代码与版本</span></span>
+        <span class="chip">Cloudflare<span>部署与加速</span></span>
+        <span class="chip">Supabase<span>数据库与登录</span></span>
+        <span class="chip">HTML / CSS / JS<span>页面本体</span></span>
+        <span class="chip">Postgres<span>留言的家</span></span>
+      </div>
+    </section>
+
     <section>
       <h2>最新留言</h2>
       <div id="notes"><p class="sub">正在从 Supabase 读取数据…</p></div>
     </section>
+
     <footer>
       代码在 GitHub · 页面部署在 Cloudflare · 数据在 Supabase（新加坡）<br />
       © 2026 屁屁 &amp; ou
@@ -45,7 +146,7 @@
   </main>
   <script>
     const SUPABASE_URL = "https://aozchotyqdhqqbzexvvk.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nCRtkfVt3j5n4WGeImvZqg_0beETnY-";
+    const SUPABASE_PUBLISHABLE_KEY = "__SUPABASE_PUBLISHABLE_KEY__";
     async function loadNotes() {
       const box = document.getElementById("notes");
       try {
