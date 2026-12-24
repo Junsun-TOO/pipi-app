@@ -76,6 +76,11 @@
       border-radius: 12px; padding: 16px 20px; margin-bottom: 12px; line-height: 1.75;
     }
     .note small { color: var(--faint); }
+    .wish-form { display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap; }
+    .wish-form input { flex:1; min-width:220px; padding:13px 16px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--text); font-size:15px; }
+    .wish-form button { padding:13px 24px; border-radius:12px; border:0; background:linear-gradient(92deg,#0284c7,#7c3aed); color:#fff; font-size:15px; cursor:pointer; }
+    .wish-form button:disabled { opacity:.5; cursor:wait; }
+    #wish-status { min-height:22px; margin:-6px 0 14px; }
     footer { margin-top: 64px; text-align: center; color: #475569; font-size: 13px; line-height: 1.9; }
     @media (max-width: 560px) { h1 { font-size: 54px; } .avatar { width: 132px; height: 132px; } }
   </style>
@@ -135,8 +140,16 @@
     </section>
 
     <section>
-      <h2>最新留言</h2>
-      <div id="notes"><p class="sub">正在从 Supabase 读取数据…</p></div>
+      <h2>🎆 跨年许愿墙</h2>
+      <div id="wish-wall">
+        <form class="wish-form" id="wish-form">
+          <input id="wish-input" maxlength="100" placeholder="写下你的新年愿望（100 字以内）…" autocomplete="off" />
+          <button id="wish-btn" type="submit">许愿 ✨</button>
+        </form>
+        <p class="sub" id="wish-status"></p>
+        <div id="wishes"><p class="sub">正在读取愿望…</p></div>
+      </div>
+      <p class="sub" id="wish-archived" hidden>许愿墙已收起，愿望都存档啦，明年见 🐱</p>
     </section>
 
     <footer>
@@ -144,27 +157,59 @@
       © 2026 屁屁 &amp; ou
     </footer>
   </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = "https://aozchotyqdhqqbzexvvk.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nCRtkfVt3j5n4WGeImvZqg_0beETnY-";
-    async function loadNotes() {
-      const box = document.getElementById("notes");
-      try {
-        const res = await fetch(SUPABASE_URL + "/rest/v1/notes?select=content,created_at&order=created_at.desc&limit=10", {
-          headers: { apikey: SUPABASE_PUBLISHABLE_KEY }
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const rows = await res.json();
-        if (!rows.length) { box.innerHTML = '<p class="sub">暂时还没有留言。</p>'; return; }
-        box.innerHTML = rows.map(r =>
-          '<div class="note">' + r.content.replace(/</g, "&lt;") +
-          '<br><small>' + new Date(r.created_at).toLocaleString("zh-CN") + '</small></div>'
-        ).join("");
-      } catch (e) {
-        box.innerHTML = '<p class="sub">读取留言失败：' + e.message + '</p>';
-      }
+    const SUPABASE_PUBLISHABLE_KEY = "__SUPABASE_PUBLISHABLE_KEY__";
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const wishesBox = document.getElementById("wishes");
+    const statusEl = document.getElementById("wish-status");
+    let moderation = false;
+    const esc = t => t.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+    function renderWish(r) {
+      const div = document.createElement("div");
+      div.className = "note"; div.dataset.id = r.id;
+      div.innerHTML = "✨ " + esc(r.content) + "<br><small>" + new Date(r.created_at).toLocaleString("zh-CN") + "</small>";
+      return div;
     }
-    loadNotes();
+    async function init() {
+      const { data: settings } = await sb.from("wish_settings").select("moderation,archived").eq("id",1).single();
+      if (settings && settings.archived) {
+        document.getElementById("wish-wall").hidden = true;
+        document.getElementById("wish-archived").hidden = false;
+        return;
+      }
+      moderation = !!(settings && settings.moderation);
+      const { data, error } = await sb.from("wishes").select("id,content,created_at").order("created_at",{ascending:false}).limit(50);
+      if (error) { wishesBox.innerHTML = '<p class="sub">读取愿望失败，请稍后刷新。</p>'; return; }
+      wishesBox.innerHTML = data.length ? "" : '<p class="sub">还没有愿望，来许第一个吧 ✨</p>';
+      data.forEach(r => wishesBox.appendChild(renderWish(r)));
+      sb.channel("wishes-live").on("postgres_changes",
+        { event:"INSERT", schema:"public", table:"wishes" },
+        payload => {
+          if (payload.new.status !== "approved") return;
+          if (wishesBox.querySelector('[data-id="'+payload.new.id+'"]')) return;
+          const empty = wishesBox.querySelector("p.sub"); if (empty) empty.remove();
+          wishesBox.prepend(renderWish(payload.new));
+        }).subscribe();
+    }
+    document.getElementById("wish-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const input = document.getElementById("wish-input");
+      const btn = document.getElementById("wish-btn");
+      const content = input.value.trim();
+      if (!content) { statusEl.textContent = "先写点什么吧 🐱"; return; }
+      const last = +localStorage.getItem("wish-last") || 0;
+      if (Date.now() - last < 30000) { statusEl.textContent = "许愿太频繁啦，歇 30 秒再来。"; return; }
+      btn.disabled = true; statusEl.textContent = "正在把愿望挂上墙…";
+      const { error } = await sb.from("wishes").insert({ content });
+      btn.disabled = false;
+      if (error) { statusEl.textContent = "没挂上：" + error.message; return; }
+      localStorage.setItem("wish-last", Date.now());
+      input.value = "";
+      statusEl.textContent = moderation ? "愿望已收到，审核后就会出现在墙上 ✨" : "愿望已挂上墙啦 ✨";
+    });
+    init();
   </script>
 </body>
 </html>
