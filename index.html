@@ -143,6 +143,7 @@
       <h2>🎆 跨年许愿墙</h2>
       <div id="wish-wall">
         <form class="wish-form" id="wish-form">
+          <input id="wish-name" maxlength="20" placeholder="你的名字（可不填）" autocomplete="off" style="flex:0 1 180px;min-width:140px" />
           <input id="wish-input" maxlength="100" placeholder="写下你的新年愿望（100 字以内）…" autocomplete="off" />
           <button id="wish-btn" type="submit">许愿 ✨</button>
         </form>
@@ -160,7 +161,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = "https://aozchotyqdhqqbzexvvk.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nCRtkfVt3j5n4WGeImvZqg_0beETnY-";
+    const SUPABASE_PUBLISHABLE_KEY = "__SUPABASE_PUBLISHABLE_KEY__";
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
     const wishesBox = document.getElementById("wishes");
     const statusEl = document.getElementById("wish-status");
@@ -169,7 +170,7 @@
     function renderWish(r) {
       const div = document.createElement("div");
       div.className = "note"; div.dataset.id = r.id;
-      div.innerHTML = "✨ " + esc(r.content) + "<br><small>" + new Date(r.created_at).toLocaleString("zh-CN") + "</small>";
+      div.innerHTML = "✨ " + esc(r.content) + (r.nickname ? " <b>— " + esc(r.nickname) + "</b>" : "") + "<br><small>" + new Date(r.created_at).toLocaleString("zh-CN") + "</small>";
       return div;
     }
     async function init() {
@@ -180,7 +181,7 @@
         return;
       }
       moderation = !!(settings && settings.moderation);
-      const { data, error } = await sb.from("wishes").select("id,content,created_at").order("created_at",{ascending:false}).limit(50);
+      const { data, error } = await sb.from("wishes").select("id,content,nickname,created_at").order("created_at",{ascending:false}).limit(50);
       if (error) { wishesBox.innerHTML = '<p class="sub">读取愿望失败，请稍后刷新。</p>'; return; }
       wishesBox.innerHTML = data.length ? "" : '<p class="sub">还没有愿望，来许第一个吧 ✨</p>';
       data.forEach(r => wishesBox.appendChild(renderWish(r)));
@@ -198,11 +199,12 @@
       const input = document.getElementById("wish-input");
       const btn = document.getElementById("wish-btn");
       const content = input.value.trim();
+      const nickname = document.getElementById("wish-name").value.trim().slice(0,20) || null;
       if (!content) { statusEl.textContent = "先写点什么吧 🐱"; return; }
       const last = +localStorage.getItem("wish-last") || 0;
       if (Date.now() - last < 30000) { statusEl.textContent = "许愿太频繁啦，歇 30 秒再来。"; return; }
       btn.disabled = true; statusEl.textContent = "正在把愿望挂上墙…";
-      const { error } = await sb.from("wishes").insert({ content });
+      const { error } = await sb.from("wishes").insert({ content, nickname });
       btn.disabled = false;
       if (error) { statusEl.textContent = "没挂上：" + error.message; return; }
       localStorage.setItem("wish-last", Date.now());
