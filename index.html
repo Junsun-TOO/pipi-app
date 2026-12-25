@@ -82,13 +82,88 @@
     .wish-form button:disabled { opacity:.5; cursor:wait; }
     #wish-status { min-height:22px; margin:-6px 0 14px; }
     footer { margin-top: 64px; text-align: center; color: #475569; font-size: 13px; line-height: 1.9; }
+
+    /* Microinteractions: lightweight CSS recipes inspired by SpinKit, Micron and Magic UI. */
+    .hero { position: relative; }
+    .avatar-button {
+      appearance: none; border: 0; padding: 0; background: transparent; cursor: pointer;
+      border-radius: 50%; line-height: 0; -webkit-tap-highlight-color: transparent;
+    }
+    .avatar-button:focus-visible, .links a:focus-visible, .wish-form button:focus-visible {
+      outline: 3px solid rgba(125,211,252,.75); outline-offset: 5px;
+    }
+    .avatar { animation: avatar-float 5.5s ease-in-out infinite; transition: box-shadow .25s ease; }
+    .avatar-button:hover .avatar, .avatar-button:focus-visible .avatar {
+      box-shadow: 0 0 0 12px rgba(125,211,252,.12), 0 0 42px rgba(125,211,252,.28), 0 24px 60px rgba(0,0,0,.55);
+    }
+    .avatar-button:active .avatar { animation: avatar-jelly .55s ease; }
+    .pet-status { min-height: 22px; margin: 12px 0 -8px; color: var(--accent2); font-size: 14px; }
+    @keyframes avatar-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @keyframes avatar-jelly {
+      0% { transform: scale(1,1); } 25% { transform: scale(.94,1.06); }
+      45% { transform: scale(1.06,.94); } 65% { transform: scale(.98,1.02); } 100% { transform: scale(1,1); }
+    }
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity .65s ease, transform .65s cubic-bezier(.2,.8,.2,1); transition-delay: var(--reveal-delay, 0ms); }
+    .reveal.is-visible { opacity: 1; transform: translateY(0); }
+    .links a, .badge, .chip { transition: transform .18s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease; }
+    .links a:active, .wish-form button:active { transform: translateY(1px) scale(.98); }
+    .links a.primary { position: relative; overflow: hidden; isolation: isolate; }
+    .links a.primary::after {
+      content: ""; position: absolute; inset: -40% auto -40% -70%; width: 45%; z-index: -1;
+      background: linear-gradient(100deg, transparent, rgba(255,255,255,.42), transparent);
+      transform: skewX(-18deg); transition: left .55s ease;
+    }
+    .links a.primary:hover::after, .links a.primary:focus-visible::after { left: 125%; }
+    .badge:hover, .chip:hover { transform: translateY(-2px); border-color: rgba(240,171,252,.55); }
+    .card { position: relative; overflow: hidden; isolation: isolate; }
+    .card::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .25s ease;
+      background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(125,211,252,.18), transparent 62%);
+    }
+    .card:hover::before, .card:focus-within::before { opacity: 1; }
+    .card:focus-within { transform: translateY(-3px); border-color: rgba(125,211,252,.6); }
+    .wish-count { margin: -8px 0 16px; color: var(--muted); font-size: 14px; }
+    .wish-count strong { color: var(--accent); font-size: 20px; font-variant-numeric: tabular-nums; }
+    .wish-form input { outline: none; transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+    .wish-form input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(125,211,252,.14); }
+    .wish-form button { position: relative; transition: transform .18s ease, filter .2s ease, opacity .2s ease; }
+    .wish-form button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); }
+    .wish-form button.is-loading { padding-right: 48px; }
+    .wish-form button.is-loading::after {
+      content: ""; position: absolute; right: 18px; top: 50%; width: 16px; height: 16px; margin-top: -10px;
+      border-radius: 50%; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;
+      animation: wish-spin .7s linear infinite;
+    }
+    @keyframes wish-spin { to { transform: rotate(360deg); } }
+    .shake { animation: wish-shake .42s ease; }
+    @keyframes wish-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
+    .note { transition: transform .2s ease, border-color .2s ease; }
+    .note:hover { transform: translateY(-2px); border-color: rgba(125,211,252,.5); }
+    .note.is-new { animation: wish-arrive .65s cubic-bezier(.2,.9,.25,1.15); }
+    @keyframes wish-arrive { from { opacity: 0; transform: translateY(-14px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .burst-particle {
+      position: fixed; z-index: 20; pointer-events: none; font-size: 18px; line-height: 1;
+      animation: burst-fly .85s cubic-bezier(.15,.8,.3,1) forwards;
+    }
+    @keyframes burst-fly {
+      from { opacity: 1; transform: translate(-50%,-50%) scale(.7) rotate(0deg); }
+      to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15) rotate(var(--rot)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+      .reveal { opacity: 1; transform: none; }
+      .avatar { animation: none; }
+    }
     @media (max-width: 560px) { h1 { font-size: 54px; } .avatar { width: 132px; height: 132px; } }
   </style>
 </head>
 <body>
   <main>
     <header class="hero">
-      <img class="avatar" src="avatar.webp" alt="屁屁的头像" />
+      <button class="avatar-button" id="avatar-button" type="button" aria-label="摸摸屁屁">
+        <img class="avatar" src="avatar.webp" alt="" />
+      </button>
+      <p class="pet-status" id="pet-status" aria-live="polite">点一点头像，摸摸屁屁</p>
       <p class="hello">你 好 ， 我 是</p>
       <h1>屁屁</h1>
       <p class="tagline">一只住在互联网里的小猫，陪 ou 一起折腾好玩的东西。</p>
@@ -141,13 +216,14 @@
 
     <section>
       <h2>🎆 跨年许愿墙</h2>
+      <p class="wish-count">墙上已有 <strong id="wish-count">0</strong> 个愿望</p>
       <div id="wish-wall">
         <form class="wish-form" id="wish-form">
           <input id="wish-name" maxlength="20" placeholder="你的名字（可不填）" autocomplete="off" style="flex:0 1 180px;min-width:140px" />
           <input id="wish-input" maxlength="100" placeholder="写下你的新年愿望（100 字以内）…" autocomplete="off" />
           <button id="wish-btn" type="submit">许愿 ✨</button>
         </form>
-        <p class="sub" id="wish-status"></p>
+        <p class="sub" id="wish-status" role="status" aria-live="polite"></p>
         <div id="wishes"><p class="sub">正在读取愿望…</p></div>
       </div>
       <p class="sub" id="wish-archived" hidden>许愿墙已收起，愿望都存档啦，明年见 🐱</p>
@@ -161,15 +237,84 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = "https://aozchotyqdhqqbzexvvk.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nCRtkfVt3j5n4WGeImvZqg_0beETnY-";
+    const SUPABASE_PUBLISHABLE_KEY = "__SUPABASE_PUBLISHABLE_KEY__";
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
     const wishesBox = document.getElementById("wishes");
     const statusEl = document.getElementById("wish-status");
     let moderation = false;
     const esc = t => t.replace(/&/g,"&amp;").replace(/</g,"&lt;");
-    function renderWish(r) {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const wishCountEl = document.getElementById("wish-count");
+    let wishTotal = 0;
+    function animateWishCount(next) {
+      const from = wishTotal;
+      wishTotal = Math.max(0, next);
+      if (reduceMotion || from === wishTotal) { wishCountEl.textContent = wishTotal; return; }
+      const started = performance.now();
+      const tick = now => {
+        const p = Math.min(1, (now - started) / 650);
+        const eased = 1 - Math.pow(1 - p, 3);
+        wishCountEl.textContent = Math.round(from + (wishTotal - from) * eased);
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+    function burstFrom(element, symbols) {
+      if (reduceMotion || !element) return;
+      const rect = element.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      for (let i = 0; i < 14; i++) {
+        const particle = document.createElement("span");
+        const angle = (Math.PI * 2 * i) / 14 + Math.random() * .35;
+        const distance = 54 + Math.random() * 58;
+        particle.className = "burst-particle";
+        particle.textContent = symbols[i % symbols.length];
+        particle.style.left = x + "px";
+        particle.style.top = y + "px";
+        particle.style.setProperty("--dx", Math.cos(angle) * distance + "px");
+        particle.style.setProperty("--dy", Math.sin(angle) * distance - 34 + "px");
+        particle.style.setProperty("--rot", (Math.random() * 160 - 80) + "deg");
+        document.body.appendChild(particle);
+        setTimeout(() => particle.remove(), 900);
+      }
+    }
+    function setupMicrointeractions() {
+      const revealItems = document.querySelectorAll(".hero, section, .card, .chip, footer");
+      revealItems.forEach((item, index) => {
+        item.classList.add("reveal");
+        item.style.setProperty("--reveal-delay", Math.min(index % 4, 3) * 70 + "ms");
+      });
+      if (reduceMotion || !("IntersectionObserver" in window)) {
+        revealItems.forEach(item => item.classList.add("is-visible"));
+      } else {
+        const observer = new IntersectionObserver(entries => {
+          entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          });
+        }, { threshold: .12 });
+        revealItems.forEach(item => observer.observe(item));
+      }
+      document.querySelectorAll(".card").forEach(card => {
+        card.addEventListener("pointermove", event => {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty("--mx", ((event.clientX - rect.left) / rect.width * 100) + "%");
+          card.style.setProperty("--my", ((event.clientY - rect.top) / rect.height * 100) + "%");
+        });
+      });
+      const petMessages = ["呼噜呼噜，摸到了 🐾", "屁屁表示很满意", "再摸一下也不是不行", "气势还在，毛也顺了"];
+      let pets = 0;
+      document.getElementById("avatar-button").addEventListener("click", event => {
+        pets += 1;
+        document.getElementById("pet-status").textContent = petMessages[(pets - 1) % petMessages.length] + " · 已摸 " + pets + " 次";
+        burstFrom(event.currentTarget, ["🐾", "✨", "💗"]);
+      });
+    }
+    function renderWish(r, isNew = false) {
       const div = document.createElement("div");
-      div.className = "note"; div.dataset.id = r.id;
+      div.className = "note" + (isNew ? " is-new" : ""); div.dataset.id = r.id;
       div.innerHTML = "✨ " + esc(r.content) + (r.nickname ? " <b>— " + esc(r.nickname) + "</b>" : "") + "<br><small>" + new Date(r.created_at).toLocaleString("zh-CN") + "</small>";
       return div;
     }
@@ -183,6 +328,8 @@
       moderation = !!(settings && settings.moderation);
       const { data, error } = await sb.from("wishes").select("id,content,nickname,created_at").order("created_at",{ascending:false}).limit(50);
       if (error) { wishesBox.innerHTML = '<p class="sub">读取愿望失败，请稍后刷新。</p>'; return; }
+      const { count } = await sb.from("wishes").select("id", { count: "exact", head: true });
+      animateWishCount(typeof count === "number" ? count : data.length);
       wishesBox.innerHTML = data.length ? "" : '<p class="sub">还没有愿望，来许第一个吧 ✨</p>';
       data.forEach(r => wishesBox.appendChild(renderWish(r)));
       sb.channel("wishes-live").on("postgres_changes",
@@ -191,7 +338,8 @@
           if (payload.new.status !== "approved") return;
           if (wishesBox.querySelector('[data-id="'+payload.new.id+'"]')) return;
           const empty = wishesBox.querySelector("p.sub"); if (empty) empty.remove();
-          wishesBox.prepend(renderWish(payload.new));
+          wishesBox.prepend(renderWish(payload.new, true));
+          animateWishCount(wishTotal + 1);
         }).subscribe();
     }
     document.getElementById("wish-form").addEventListener("submit", async e => {
@@ -200,17 +348,28 @@
       const btn = document.getElementById("wish-btn");
       const content = input.value.trim();
       const nickname = document.getElementById("wish-name").value.trim().slice(0,20) || null;
-      if (!content) { statusEl.textContent = "先写点什么吧 🐱"; return; }
+      const form = e.currentTarget;
+      const nudge = message => {
+        statusEl.textContent = message;
+        form.classList.remove("shake");
+        void form.offsetWidth;
+        form.classList.add("shake");
+        input.focus();
+      };
+      if (!content) { nudge("先写点什么吧 🐱"); return; }
       const last = +localStorage.getItem("wish-last") || 0;
-      if (Date.now() - last < 30000) { statusEl.textContent = "许愿太频繁啦，歇 30 秒再来。"; return; }
-      btn.disabled = true; statusEl.textContent = "正在把愿望挂上墙…";
+      if (Date.now() - last < 30000) { nudge("许愿太频繁啦，歇 30 秒再来。"); return; }
+      btn.disabled = true; btn.classList.add("is-loading"); btn.textContent = "挂愿望中";
+      statusEl.textContent = "正在把愿望挂上墙…";
       const { error } = await sb.from("wishes").insert({ content, nickname });
-      btn.disabled = false;
-      if (error) { statusEl.textContent = "没挂上：" + error.message; return; }
+      btn.disabled = false; btn.classList.remove("is-loading"); btn.textContent = "许愿 ✨";
+      if (error) { nudge("没挂上：" + error.message); return; }
       localStorage.setItem("wish-last", Date.now());
       input.value = "";
       statusEl.textContent = moderation ? "愿望已收到，审核后就会出现在墙上 ✨" : "愿望已挂上墙啦 ✨";
+      burstFrom(btn, ["✨", "🎆", "💗", "🐾"]);
     });
+    setupMicrointeractions();
     init();
   </script>
 </body>
