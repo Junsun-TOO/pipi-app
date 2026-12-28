@@ -295,7 +295,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = "https://aozchotyqdhqqbzexvvk.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_nCRtkfVt3j5n4WGeImvZqg_0beETnY-";
+    const SUPABASE_PUBLISHABLE_KEY = "__SUPABASE_PUBLISHABLE_KEY__";
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
     const wishesBox = document.getElementById("wishes");
     const statusEl = document.getElementById("wish-status");
@@ -495,7 +495,7 @@
               setStatus("正在提取音频… " + Math.round(progress * 100) + "%", 15 + progress * 80);
             }
           });
-          const coreBase = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+          const coreBase = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm";
           const [classWorkerURL, coreURL, wasmURL] = await Promise.all([
             toBlobURL("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/umd/814.ffmpeg.js", "text/javascript"),
             toBlobURL(coreBase + "/ffmpeg-core.js", "text/javascript"),
@@ -589,7 +589,8 @@
           burstFrom(convertButton, ["🎧", "✨", "🐾"]);
         } catch (error) {
           console.error(error);
-          setStatus("没提取成功：" + (error && error.message ? error.message : "请换个文件或刷新后重试"), 0);
+          const message = typeof error === "string" ? error : (error && error.message ? error.message : "请换个文件或刷新后重试");
+          setStatus("没提取成功：" + message, 0);
         } finally {
           if (ffmpeg && ffmpeg.loaded) {
             try { await ffmpeg.deleteFile(inputName); } catch (_) {}
