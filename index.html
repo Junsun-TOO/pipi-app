@@ -81,6 +81,33 @@
     .wish-form button { padding:13px 24px; border-radius:12px; border:0; background:linear-gradient(92deg,#0284c7,#7c3aed); color:#fff; font-size:15px; cursor:pointer; }
     .wish-form button:disabled { opacity:.5; cursor:wait; }
     #wish-status { min-height:22px; margin:-6px 0 14px; }
+    .audio-tool { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; backdrop-filter: blur(6px); }
+    .audio-tool p { color: var(--muted); line-height: 1.75; margin: 0 0 16px; }
+    .audio-drop {
+      display: block; border: 1.5px dashed rgba(125,211,252,.55); border-radius: 14px;
+      padding: 26px 18px; text-align: center; cursor: pointer; color: var(--text);
+      background: rgba(2,132,199,.08); transition: border-color .2s, background .2s, transform .2s;
+    }
+    .audio-drop:hover, .audio-drop:focus-within, .audio-drop.is-dragover { border-color: var(--accent2); background: rgba(240,171,252,.10); }
+    .audio-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .audio-drop strong { display: block; font-size: 17px; margin-bottom: 6px; }
+    .audio-drop span { color: var(--muted); font-size: 13.5px; }
+    .audio-controls { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .audio-controls label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+    .audio-controls select {
+      padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border);
+      background: #111c30; color: var(--text); font-size: 15px;
+    }
+    .audio-controls button, .audio-download {
+      padding: 12px 22px; border-radius: 12px; border: 0; cursor: pointer;
+      background: linear-gradient(92deg,#0284c7,#7c3aed); color: #fff; font-size: 15px; text-decoration: none;
+    }
+    .audio-controls button:disabled { opacity: .5; cursor: wait; }
+    .audio-progress { height: 8px; border-radius: 999px; background: rgba(148,163,184,.18); overflow: hidden; margin-top: 16px; }
+    .audio-progress-bar { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(92deg,var(--accent),var(--accent2)); transition: width .25s ease; }
+    #audio-status { min-height: 24px; margin: 12px 0 0; }
+    .audio-download { display: inline-block; margin-top: 12px; }
+    .audio-download[hidden] { display: none; }
     footer { margin-top: 64px; text-align: center; color: #475569; font-size: 13px; line-height: 1.9; }
 
     /* Microinteractions: lightweight CSS recipes inspired by SpinKit, Micron and Magic UI. */
@@ -211,6 +238,37 @@
         <span class="chip">Supabase<span>数据库与登录</span></span>
         <span class="chip">HTML / CSS / JS<span>页面本体</span></span>
         <span class="chip">Postgres<span>愿望的家</span></span>
+      </div>
+    </section>
+
+    <section>
+      <h2>🎧 音频提取</h2>
+      <div class="audio-tool">
+        <p>选择你有权处理的视频或音频文件，在浏览器本地提取成 MP3 / M4A。文件不会上传到服务器；首次转换需要加载约 31 MB 的转换引擎，建议文件不超过 200 MB。</p>
+        <label class="audio-drop" id="audio-drop">
+          <input id="audio-file" type="file" accept="audio/*,video/*,.mkv,.mov,.avi,.webm,.flac,.wav,.mp3,.m4a,.aac,.ogg" />
+          <strong id="audio-file-label">点击选择文件，或拖到这里</strong>
+          <span>支持常见视频和音频格式，转换全程在本机完成</span>
+        </label>
+        <div class="audio-controls">
+          <label>格式
+            <select id="audio-format" aria-label="输出格式">
+              <option value="mp3">MP3</option>
+              <option value="m4a" selected>M4A</option>
+            </select>
+          </label>
+          <label>音质
+            <select id="audio-bitrate" aria-label="输出音质">
+              <option value="128k">128 kbps</option>
+              <option value="192k" selected>192 kbps</option>
+              <option value="320k">320 kbps</option>
+            </select>
+          </label>
+          <button id="audio-convert" type="button" disabled>开始提取</button>
+        </div>
+        <div class="audio-progress" aria-hidden="true"><div class="audio-progress-bar" id="audio-progress-bar"></div></div>
+        <p class="sub" id="audio-status" role="status" aria-live="polite">先选择一个文件吧 🐱</p>
+        <a class="audio-download" id="audio-download" href="#" download hidden>下载提取好的音频</a>
       </div>
     </section>
 
@@ -371,6 +429,173 @@
     });
     setupMicrointeractions();
     init();
+  </script>
+  <script>
+    (() => {
+      const fileInput = document.getElementById("audio-file");
+      const drop = document.getElementById("audio-drop");
+      const fileLabel = document.getElementById("audio-file-label");
+      const formatSelect = document.getElementById("audio-format");
+      const bitrateSelect = document.getElementById("audio-bitrate");
+      const convertButton = document.getElementById("audio-convert");
+      const status = document.getElementById("audio-status");
+      const progressBar = document.getElementById("audio-progress-bar");
+      const download = document.getElementById("audio-download");
+      const maxBytes = 200 * 1024 * 1024;
+      let selectedFile = null;
+      let ffmpeg = null;
+      let ffmpegLoading = null;
+      let downloadUrl = null;
+
+      const setStatus = (message, progress) => {
+        status.textContent = message;
+        if (typeof progress === "number") {
+          progressBar.style.width = Math.max(0, Math.min(100, progress)) + "%";
+        }
+      };
+      const formatBytes = bytes => {
+        if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + " KB";
+        return (bytes / 1024 / 1024).toFixed(1) + " MB";
+      };
+      const loadScript = src => new Promise((resolve, reject) => {
+        const existing = document.querySelector('script[src="' + src + '"]');
+        if (existing) {
+          if (existing.dataset.loaded === "true") resolve();
+          else {
+            existing.addEventListener("load", resolve, { once: true });
+            existing.addEventListener("error", reject, { once: true });
+          }
+          return;
+        }
+        const script = document.createElement("script");
+        script.src = src;
+        script.onload = () => { script.dataset.loaded = "true"; resolve(); };
+        script.onerror = () => reject(new Error("转换引擎脚本加载失败"));
+        document.head.appendChild(script);
+      });
+
+      async function loadFFmpeg() {
+        if (ffmpeg && ffmpeg.loaded) return ffmpeg;
+        if (ffmpegLoading) return ffmpegLoading;
+        ffmpegLoading = (async () => {
+          setStatus("首次使用，正在加载本地转换引擎（约 31 MB）…", 5);
+          await loadScript("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/umd/index.js");
+          await loadScript("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/umd/ffmpeg.js");
+          const { FFmpeg } = window.FFmpegWASM;
+          const { toBlobURL } = window.FFmpegUtil;
+          const instance = new FFmpeg();
+          instance.on("progress", ({ progress }) => {
+            if (Number.isFinite(progress)) {
+              setStatus("正在提取音频… " + Math.round(progress * 100) + "%", 15 + progress * 80);
+            }
+          });
+          const coreBase = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd";
+          const [classWorkerURL, coreURL, wasmURL] = await Promise.all([
+            toBlobURL("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/umd/814.ffmpeg.js", "text/javascript"),
+            toBlobURL(coreBase + "/ffmpeg-core.js", "text/javascript"),
+            toBlobURL(coreBase + "/ffmpeg-core.wasm", "application/wasm")
+          ]);
+          await instance.load({ classWorkerURL, coreURL, wasmURL });
+          ffmpeg = instance;
+          return instance;
+        })();
+        try {
+          return await ffmpegLoading;
+        } catch (error) {
+          ffmpegLoading = null;
+          throw error;
+        }
+      }
+
+      function chooseFile(file) {
+        download.hidden = true;
+        if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+        downloadUrl = null;
+        if (!file) {
+          selectedFile = null;
+          convertButton.disabled = true;
+          fileLabel.textContent = "点击选择文件，或拖到这里";
+          setStatus("先选择一个文件吧 🐱", 0);
+          return;
+        }
+        if (file.size > maxBytes) {
+          selectedFile = null;
+          convertButton.disabled = true;
+          fileLabel.textContent = file.name;
+          setStatus("文件有 " + formatBytes(file.size) + "，超过 200 MB，浏览器本地转换容易内存不足。换个小一点的文件试试。", 0);
+          return;
+        }
+        selectedFile = file;
+        convertButton.disabled = false;
+        fileLabel.textContent = file.name + "（" + formatBytes(file.size) + "）";
+        setStatus("文件已就绪，选好格式后点“开始提取”。", 0);
+      }
+
+      fileInput.addEventListener("change", () => chooseFile(fileInput.files[0]));
+      ["dragenter", "dragover"].forEach(name => drop.addEventListener(name, event => {
+        event.preventDefault();
+        drop.classList.add("is-dragover");
+      }));
+      ["dragleave", "drop"].forEach(name => drop.addEventListener(name, event => {
+        event.preventDefault();
+        drop.classList.remove("is-dragover");
+      }));
+      drop.addEventListener("drop", event => chooseFile(event.dataTransfer.files[0]));
+
+      convertButton.addEventListener("click", async () => {
+        if (!selectedFile) return;
+        const format = formatSelect.value;
+        const bitrate = bitrateSelect.value;
+        const extension = (selectedFile.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
+        const inputName = "input." + extension;
+        const outputName = "output." + format;
+        convertButton.disabled = true;
+        formatSelect.disabled = true;
+        bitrateSelect.disabled = true;
+        download.hidden = true;
+        try {
+          const instance = await loadFFmpeg();
+          const { fetchFile } = window.FFmpegUtil;
+          setStatus("正在读取文件…", 12);
+          await instance.writeFile(inputName, await fetchFile(selectedFile));
+          const codecArgs = format === "mp3"
+            ? ["-codec:a", "libmp3lame"]
+            : ["-codec:a", "aac", "-movflags", "+faststart"];
+          const code = await instance.exec([
+            "-i", inputName,
+            "-vn",
+            "-map_metadata", "0",
+            ...codecArgs,
+            "-b:a", bitrate,
+            outputName
+          ]);
+          if (code !== 0) throw new Error("这个文件里可能没有可提取的音频，或格式暂不支持");
+          setStatus("正在生成下载文件…", 97);
+          const data = await instance.readFile(outputName);
+          const blob = new Blob([data.buffer], { type: format === "mp3" ? "audio/mpeg" : "audio/mp4" });
+          if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+          downloadUrl = URL.createObjectURL(blob);
+          const baseName = selectedFile.name.replace(/\.[^.]+$/, "") || "audio";
+          download.href = downloadUrl;
+          download.download = baseName + "." + format;
+          download.textContent = "下载 " + baseName + "." + format + "（" + formatBytes(blob.size) + "）";
+          download.hidden = false;
+          setStatus("提取完成啦 🎧 文件只在你的浏览器里处理过。", 100);
+          burstFrom(convertButton, ["🎧", "✨", "🐾"]);
+        } catch (error) {
+          console.error(error);
+          setStatus("没提取成功：" + (error && error.message ? error.message : "请换个文件或刷新后重试"), 0);
+        } finally {
+          if (ffmpeg && ffmpeg.loaded) {
+            try { await ffmpeg.deleteFile(inputName); } catch (_) {}
+            try { await ffmpeg.deleteFile(outputName); } catch (_) {}
+          }
+          convertButton.disabled = !selectedFile;
+          formatSelect.disabled = false;
+          bitrateSelect.disabled = false;
+        }
+      });
+    })();
   </script>
 </body>
 </html>
