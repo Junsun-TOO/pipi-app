@@ -479,10 +479,16 @@
         if (ffmpegLoading) return ffmpegLoading;
         ffmpegLoading = (async () => {
           setStatus("首次使用，正在加载本地转换引擎（约 31 MB）…", 5);
-          await loadScript("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.2/dist/umd/index.js");
           await loadScript("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.15/dist/umd/ffmpeg.js");
+          if (!window.FFmpegWASM || !window.FFmpegWASM.FFmpeg) {
+            throw new Error("转换引擎加载失败，请检查网络后重试");
+          }
           const { FFmpeg } = window.FFmpegWASM;
-          const { toBlobURL } = window.FFmpegUtil;
+          const toBlobURL = async (url, type) => {
+            const response = await fetch(url);
+            if (!response.ok) throw new Error("转换引擎文件下载失败（" + response.status + "）");
+            return URL.createObjectURL(new Blob([await response.arrayBuffer()], { type }));
+          };
           const instance = new FFmpeg();
           instance.on("progress", ({ progress }) => {
             if (Number.isFinite(progress)) {
@@ -555,9 +561,8 @@
         download.hidden = true;
         try {
           const instance = await loadFFmpeg();
-          const { fetchFile } = window.FFmpegUtil;
           setStatus("正在读取文件…", 12);
-          await instance.writeFile(inputName, await fetchFile(selectedFile));
+          await instance.writeFile(inputName, new Uint8Array(await selectedFile.arrayBuffer()));
           const codecArgs = format === "mp3"
             ? ["-codec:a", "libmp3lame"]
             : ["-codec:a", "aac", "-movflags", "+faststart"];
